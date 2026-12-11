@@ -15,13 +15,20 @@ jobs:
           if [ -f KameraEIS-android.zip ]; then
             unzip -o -q KameraEIS-android.zip
           fi
-          ls -R | head -40
+          find . -name settings.gradle -not -path './.git/*'
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+
+      - name: Siapkan Android SDK bawaan
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null || true
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -31,6 +38,7 @@ jobs:
           DIR=$(dirname "$(find . -name settings.gradle -not -path './.git/*' | head -1)")
           echo "Proyek ada di: $DIR"
           cd "$DIR"
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           gradle assembleRelease --no-daemon
 
       - uses: actions/upload-artifact@v4
