@@ -15,7 +15,12 @@ jobs:
           if [ -f KameraEIS-android.zip ]; then
             unzip -o -q KameraEIS-android.zip
           fi
-          find . -name settings.gradle -not -path './.git/*'
+          # index.html terbaru di halaman utama repo menggantikan yang ada di dalam zip
+          if [ -f index.html ]; then
+            ASSET=$(find . -path '*app/src/main/assets' -type d -not -path './.git/*' | head -1)
+            cp index.html "$ASSET/index.html"
+            echo "index.html diperbarui di $ASSET"
+          fi
 
       - uses: actions/setup-java@v4
         with:
@@ -24,7 +29,6 @@ jobs:
 
       - name: Siapkan Android SDK bawaan
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
           SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | tail -1)
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null || true
@@ -36,7 +40,6 @@ jobs:
       - name: Build APK
         run: |
           DIR=$(dirname "$(find . -name settings.gradle -not -path './.git/*' | head -1)")
-          echo "Proyek ada di: $DIR"
           cd "$DIR"
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           gradle assembleRelease --no-daemon
